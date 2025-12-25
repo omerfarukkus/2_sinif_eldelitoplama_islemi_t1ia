@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>2. Sınıf Eldeli Toplama Oyunu</title>
+<!-- Google Fonts: Quicksand -->
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* --- GENEL AYARLAR --- */
+:root {
+--primary-color: #6C63FF;
+--secondary-color: #FF6584;
+--success-color: #4ADE80;
+--error-color: #F87171;
+--text-color: #2D3748;
+--bg-grid-color: #E2E8F0;
+--card-bg: #FFFFFF;
+}
+
+* {
+box-sizing: border-box;
+user-select: none; /* Metin seçimini engelle (mobil hissi için) */
+-webkit-tap-highlight-color: transparent;
+}
+
+body {
+margin: 0;
+padding: 0;
+font-family: 'Quicksand', sans-serif;
+height: 100vh;
+display: flex;
+justify-content: center;
+align-items: center;
+color: var(--text-color);
+overflow: hidden;
+
+/* Kareli Defter Deseni (Grid Pattern) */
+background-color: #fdfbf7;
+background-image:
+linear-gradient(var(--bg-grid-color) 1px, transparent 1px),
+linear-gradient(90deg, var(--bg-grid-color) 1px, transparent 1px);
+background-size: 25px 25px;
+}
+
+/* --- OYUN KARTI (Container) --- */
+#game-container {
+width: 90%;
+max-width: 450px;
+height: 90vh;
+max-height: 700px;
+background: var(--card-bg);
+border-radius: 25px;
+box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+position: relative;
+overflow: hidden;
+display: flex;
+flex-direction: column;
+border: 2px solid #edf2f7;
+}
+
+/* --- EKRANLAR (Pages) --- */
+.screen {
+position: absolute;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+padding: 2rem;
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+transition: opacity 0.3s ease;
+background: var(--card-bg);
+z-index: 10;
+}
+
+.hidden {
+display: none !important;
+opacity: 0;
+z-index: -1;
+}
+
+/* --- BAŞLANGIÇ EKRANI --- */
+h1 {
+font-size: 2.2rem;
+color: var(--primary-color);
+text-align: center;
+margin-bottom: 1rem;
+line-height: 1.2;
+}
+
+.intro-text {
+font-size: 1.1rem;
+text-align: center;
+margin-bottom: 2rem;
+color: #718096;
+}
+
+.mascot {
+font-size: 4rem;
+margin-bottom: 1rem;
+animation: bounce 2s infinite;
+}
+
+@keyframes bounce {
+0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+40% {transform: translateY(-20px);}
+60% {transform: translateY(-10px);}
+}
+
+/* --- OYUN EKRANI --- */
+.header-bar {
+width: 100%;
+display: flex;
+justify-content: space-between;
+align-items: center;
+margin-bottom: 1rem;
+font-weight: 700;
+font-size: 1.1rem;
+}
+
+.lives-container {
+font-size: 1.5rem;
+letter-spacing: 2px;
+}
+
+.score-badge {
+background: #EDF2F7;
+padding: 8px 16px;
+border-radius: 20px;
+color: var(--primary-color);
+font-size: 1rem;
+}
+
+/* İlerleme Çubuğu */
+.progress-container {
+width: 100%;
+height: 10px;
+background: #EDF2F7;
+border-radius: 5px;
+margin-bottom: 2rem;
+overflow: hidden;
+}
+
+.progress-bar {
+height: 100%;
+background: var(--secondary-color);
+width: 0%;
+transition: width 0.5s ease;
+}
+
+/* Soru Alanı */
+.question-box {
+font-size: 4rem;
+font-weight: 700;
+margin-bottom: 2rem;
+display: flex;
+flex-direction: column;
+align-items: center;
+line-height: 1.1;
+color: var(--text-color);
+text-shadow: 2px 2px 0px #edf2f7;
+}
+
+.question-line {
+width: 150px;
+height: 4px;
+background: var(--text-color);
+margin-top: 5px;
+margin-bottom: 10px;
+border-radius: 2px;
+}
+
+.plus-sign {
+font-size: 2.5rem;
+position: absolute;
+left: -40px;
+top: 20px;
+}
+
+.math-layout {
+position: relative;
+text-align: right;
+width: 120px; 
+}
+
+/* Seçenekler */
+.options-grid {
+display: grid;
+grid-template-columns: 1fr;
+gap: 15px;
+width: 100%;
+}
+
+.option-btn {
+background: white;
+border: 2px solid #E2E8F0;
+padding: 10px 15px;
+border-radius: 15px;
+cursor: pointer;
+transition: all 0.2s;
+box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+display: flex;
+align-items: center;
+justify-content: flex-start;
+}
+
+.option-btn:active {
+transform: scale(0.98);
+border-color: var(--primary-color);
+}
+
+/* A, B, C Harfleri için yuvarlak rozet */
+.option-letter {
+width: 40px;
+height: 40px;
+border-radius: 50%;
+color: white;
+font-weight: 700;
+font-size: 1.2rem;
+display: flex;
+justify-content: center;
+align-items: center;
+margin-right: 20px;
+flex-shrink: 0;
+}
+
+/* Her şık için farklı renk (nth-child ile) */
+.option-btn:nth-child(1) .option-letter { background-color: #3B82F6; } /* Mavi */
+.option-btn:nth-child(2) .option-letter { background-color: #F59E0B; } /* Turuncu */
+.option-btn:nth-child(3) .option-letter { background-color: #8B5CF6; } /* Mor */
+
+/* Cevap yazısı (Siyah) */
+.option-value {
+font-size: 1.8rem;
+font-weight: 700;
+color: #000000; /* Siyah Yazı */
+flex-grow: 1;
+text-align: center;
+/* Harfi dengelemek için biraz sola kaydırma telafisi */
+margin-right: 40px; 
+}
+
+/* --- BUTONLAR --- */
+.primary-btn {
+background: var(--primary-color);
+color: white;
+border: none;
+padding: 15px 40px;
+font-size: 1.2rem;
+border-radius: 50px;
+font-family: 'Quicksand', sans-serif;
+font-weight: 700;
+cursor: pointer;
+box-shadow: 0 4px 15px rgba(108, 99, 255, 0.4);
+transition: transform 0.2s;
+}
+
+.primary-btn:active {
+transform: scale(0.95);
+}
+
+/* --- GERİ BİLDİRİM POPUP --- */
+.feedback-overlay {
+position: absolute;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background: rgba(255,255,255,0.9);
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+z-index: 20;
+opacity: 0;
+pointer-events: none;
+transition: opacity 0.3s;
+}
+
+.feedback-overlay.active {
+opacity: 1;
+pointer-events: auto;
+}
+
+.feedback-icon {
+font-size: 5rem;
+margin-bottom: 1rem;
+}
+
+.feedback-text {
+font-size: 1.5rem;
+font-weight: 700;
+text-align: center;
+}
+
+.feedback-points {
+font-size: 1.2rem;
+margin-top: 0.5rem;
+font-weight: 600;
+}
+
+.success .feedback-text, .success .feedback-points { color: var(--success-color); }
+.error .feedback-text, .error .feedback-points { color: var(--error-color); }
+
+/* --- SONUÇ EKRANI --- */
+.result-score {
+font-size: 5rem;
+font-weight: 800;
+color: var(--primary-color);
+margin: 1rem 0;
+}
+
+.result-message {
+font-size: 1.5rem;
+text-align: center;
+margin-bottom: 2rem;
+padding: 0 1rem;
+}
+
+/* Küçük Ekran Düzeltmeleri */
+@media (max-height: 600px) {
+h1 { font-size: 1.8rem; }
+.question-box { font-size: 3rem; }
+.option-btn { padding: 8px; }
+.option-value { font-size: 1.5rem; }
+}
+</style>
+</head>
+<body>
+
+<div id="game-container">
+<!-- 1. BAŞLANGIÇ EKRANI -->
+<div id="start-screen" class="screen">
+<div class="mascot">🧮</div>
+<h1>Eldeli Toplama<br>Yarışması</h1>
+<p class="intro-text">2. Sınıf Matematik Dehası mısın?<br>12 soruyu cevapla, dikkat et sadece 3 canın var!</p>
+<button class="primary-btn" onclick="startGame()">Oyuna Başla</button>
+</div>
+
+<!-- 2. OYUN EKRANI -->
+<div id="game-screen" class="screen hidden">
+<div class="header-bar">
+<div class="lives-container" id="lives-display">❤️❤️❤️</div>
+<span class="score-badge">Puan: <span id="current-score">0</span></span>
+</div>
+<div style="text-align:center; width:100%; margin-bottom: 5px; font-size: 0.9rem; color: #718096;" id="question-counter">Soru: 1/12</div>
+
+<div class="progress-container">
+<div id="progress-bar" class="progress-bar"></div>
+</div>
+
+<div class="question-box">
+<div class="math-layout">
+<span class="plus-sign">+</span>
+<div id="num1">00</div>
+<div id="num2">00</div>
+<div class="question-line"></div>
+<div>?</div>
+</div>
+</div>
+
+<div class="options-grid" id="options-container">
+<!-- Butonlar JS ile buraya gelecek -->
+</div>
+
+<!-- Geri Bildirim Overlay -->
+<div id="feedback-overlay" class="feedback-overlay">
+<div class="feedback-icon" id="feedback-icon"></div>
+<div class="feedback-text" id="feedback-text"></div>
+<div class="feedback-points" id="feedback-points"></div>
+</div>
+</div>
+
+<!-- 3. SONUÇ EKRANI -->
+<div id="result-screen" class="screen hidden">
+<div class="mascot" id="end-icon">🏆</div>
+<h2 id="end-title">Oyun Bitti!</h2>
+<p>Toplam Puanın:</p>
+<div class="result-score" id="final-score">0</div>
+<p class="result-message" id="final-message"></p>
+<button class="primary-btn" onclick="startGame()">Tekrar Oyna</button>
+</div>
+</div>
+
+<script>
+// --- DEĞİŞKENLER ---
+let currentQuestionIndex = 0;
+let score = 0;
+let lives = 3;
+const totalQuestions = 12;
+let correctAnswer = 0;
+const letters = ['A', 'B', 'C'];
+
+// --- DOM ELEMENTLERİ ---
+const startScreen = document.getElementById('start-screen');
+const gameScreen = document.getElementById('game-screen');
+const resultScreen = document.getElementById('result-screen');
+
+const num1El = document.getElementById('num1');
+const num2El = document.getElementById('num2');
+const optionsContainer = document.getElementById('options-container');
+
+const currentScoreEl = document.getElementById('current-score');
+const livesDisplayEl = document.getElementById('lives-display');
+const questionCounterEl = document.getElementById('question-counter');
+const progressBar = document.getElementById('progress-bar');
+
+const feedbackOverlay = document.getElementById('feedback-overlay');
+const feedbackIcon = document.getElementById('feedback-icon');
+const feedbackText = document.getElementById('feedback-text');
+const feedbackPoints = document.getElementById('feedback-points');
+
+const finalScoreEl = document.getElementById('final-score');
+const finalMessageEl = document.getElementById('final-message');
+const endIconEl = document.getElementById('end-icon');
+const endTitleEl = document.getElementById('end-title');
+
+// --- FONKSİYONLAR ---
+
+function startGame() {
+score = 0;
+lives = 3;
+currentQuestionIndex = 0;
+updateUI();
+
+// Ekran geçişi
+startScreen.classList.add('hidden');
+resultScreen.classList.add('hidden');
+gameScreen.classList.remove('hidden');
+
+loadQuestion();
+}
+
+function loadQuestion() {
+// İlerleme güncelle
+const progressPercent = ((currentQuestionIndex) / totalQuestions) * 100;
+progressBar.style.width = `${progressPercent}%`;
+questionCounterEl.innerText = `Soru: ${currentQuestionIndex + 1}/${totalQuestions}`;
+
+// Soru Üret (Eldeli Toplama)
+let n1, n2;
+let valid = false;
+
+while (!valid) {
+n1 = Math.floor(Math.random() * 90) + 10;
+n2 = Math.floor(Math.random() * 90) + 10;
+
+const onesDigit1 = n1 % 10;
+const onesDigit2 = n2 % 10;
+
+if (onesDigit1 + onesDigit2 >= 10) {
+valid = true;
+}
+}
+
+// Ekrana yaz
+num1El.innerText = n1;
+num2El.innerText = n2;
+correctAnswer = n1 + n2;
+
+generateOptions(correctAnswer);
+}
+
+function generateOptions(correct) {
+optionsContainer.innerHTML = '';
+
+let answers = [correct];
+
+while (answers.length < 3) {
+let offset = Math.floor(Math.random() * 21) - 10; 
+let wrongAnswer = correct + offset;
+
+if (wrongAnswer > 0 && wrongAnswer !== correct && !answers.includes(wrongAnswer)) {
+answers.push(wrongAnswer);
+}
+}
+
+// Karıştır
+answers.sort(() => Math.random() - 0.5);
+
+// Butonları oluştur
+answers.forEach((ans, index) => {
+const btn = document.createElement('button');
+btn.className = 'option-btn';
+
+// HTML yapısı: Harf ikonu + Sayı
+btn.innerHTML = `
+<div class="option-letter">${letters[index]}</div>
+<div class="option-value">${ans}</div>
+`;
+
+btn.onclick = () => checkAnswer(ans);
+optionsContainer.appendChild(btn);
+});
+}
+
+function checkAnswer(selected) {
+const isCorrect = selected === correctAnswer;
+let isGameOver = false;
+
+// Skor ve Can güncelleme
+if (isCorrect) {
+score += 10;
+showFeedback(true);
+} else {
+score -= 5;
+lives--;
+if (lives <= 0) {
+lives = 0;
+isGameOver = true;
+}
+showFeedback(false, isGameOver);
+}
+
+updateUI();
+
+// Bekle ve devam et
+setTimeout(() => {
+hideFeedback();
+
+if (isGameOver) {
+endGame(true); // Can bittiği için oyun bitti
+} else {
+currentQuestionIndex++;
+if (currentQuestionIndex < totalQuestions) {
+loadQuestion();
+} else {
+endGame(false); // Sorular bittiği için oyun bitti
+}
+}
+}, 1800);
+}
+
+function showFeedback(isCorrect, isGameOver = false) {
+feedbackOverlay.classList.remove('success', 'error');
+feedbackOverlay.classList.add(isCorrect ? 'success' : 'error');
+
+if (isCorrect) {
+feedbackIcon.innerText = '🎉';
+feedbackText.innerText = 'Tebrikler! Doğru.';
+feedbackPoints.innerText = '+10 Puan';
+} else {
+feedbackIcon.innerText = '😔';
+feedbackText.innerText = isGameOver ? 'Canların Tükendi!' : 'Yanlış Cevap';
+feedbackPoints.innerText = '-5 Puan | 1 Can Gitti';
+}
+
+feedbackOverlay.classList.add('active');
+}
+
+function hideFeedback() {
+feedbackOverlay.classList.remove('active');
+}
+
+function updateUI() {
+currentScoreEl.innerText = score;
+// Canları güncelle
+let hearts = "";
+for(let i=0; i<lives; i++) hearts += "❤️";
+livesDisplayEl.innerText = hearts;
+}
+
+function endGame(livesRunOut) {
+gameScreen.classList.add('hidden');
+resultScreen.classList.remove('hidden');
+finalScoreEl.innerText = score;
+
+if (livesRunOut) {
+endIconEl.innerText = "💔";
+endTitleEl.innerText = "Oyun Bitti";
+finalMessageEl.innerText = "Canların tükendiği için oyun sona erdi. Pes etme, tekrar dene!";
+} else {
+endIconEl.innerText = "🏆";
+endTitleEl.innerText = "Tebrikler!";
+// Başarı Mesajı
+let msg = "";
+if (score >= 100) {
+msg = "Mükemmel! Sen bir matematik dehasısın! 🌟";
+} else if (score >= 70) {
+msg = "Harika İş! Çok iyisin. 👏";
+} else if (score >= 40) {
+msg = "Güzel deneme! Biraz daha pratik yapmalısın. 👍";
+} else {
+msg = "Daha çok çalışmalısın. Sana güveniyorum! 💪";
+}
+finalMessageEl.innerText = msg;
+}
+}
+
+</script>
+</body>
+</html>
